@@ -1,4 +1,4 @@
-"""LangChain Fact Checker Agent using Amazon Bedrock AgentCore Gateway Web Search (supports Bedrock and Gemini LLMs)."""
+"""LangChain Fact Checker Agent using Amazon Bedrock Nova 2 Lite and AgentCore Gateway Web Search."""
 
 from __future__ import annotations
 
@@ -10,7 +10,6 @@ from dotenv import load_dotenv
 from langchain.agents import create_agent
 from langchain_aws import ChatBedrockConverse
 from langchain_core.language_models import BaseChatModel
-from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_mcp_adapters.tools import load_mcp_tools
 from mcp import ClientSession
 from mcp_proxy_for_aws.client import aws_iam_streamablehttp_client
@@ -18,7 +17,6 @@ from mcp_proxy_for_aws.client import aws_iam_streamablehttp_client
 load_dotenv(override=True)
 
 DEFAULT_BEDROCK_MODEL_ID = "us.amazon.nova-2-lite-v1:0"
-DEFAULT_GOOGLE_MODEL_ID = "gemini-3.5-flash"
 DEFAULT_REGION = "us-east-1"
 
 FACT_CHECKER_INSTRUCTION = """You are a fact checker.
@@ -39,24 +37,8 @@ def create_chat_model(
     region_name: str | None = None,
     temperature: float = 0.1,
 ) -> BaseChatModel:
-    """Create the LangChain chat model (Google Gemini Flash or Amazon Bedrock Converse)."""
-    provider = os.getenv("LLM_PROVIDER", "google").lower()
-    resolved_model = model_id or os.getenv("MODEL_ID") or os.getenv("BEDROCK_MODEL_ID")
-
-    if provider in ("google", "gemini", "vertexai") or (
-        resolved_model and resolved_model.startswith("gemini")
-    ):
-        gemini_model = (
-            resolved_model
-            if (resolved_model and resolved_model.startswith("gemini"))
-            else os.getenv("GOOGLE_MODEL_ID", DEFAULT_GOOGLE_MODEL_ID)
-        )
-        return ChatGoogleGenerativeAI(
-            model=gemini_model,
-            temperature=temperature,
-        )
-
-    bedrock_model = resolved_model or DEFAULT_BEDROCK_MODEL_ID
+    """Create the LangChain chat model using Amazon Bedrock Converse (Nova 2 Lite)."""
+    bedrock_model = model_id or os.getenv("BEDROCK_MODEL_ID") or DEFAULT_BEDROCK_MODEL_ID
     resolved_region = region_name or os.getenv("AWS_REGION", DEFAULT_REGION)
     return ChatBedrockConverse(
         model=bedrock_model,

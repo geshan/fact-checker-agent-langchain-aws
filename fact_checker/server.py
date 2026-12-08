@@ -11,7 +11,7 @@ from typing import Any
 from fastapi import FastAPI, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from .agent import check_fact
+from .agent import DEFAULT_BEDROCK_MODEL_ID, check_fact
 
 logging.basicConfig(
     level=os.getenv("LOG_LEVEL", "INFO"),
@@ -85,11 +85,7 @@ async def invocations(payload: InvocationRequest) -> InvocationResponse:
         logger.exception("Error while executing fact check")
         raise HTTPException(status_code=500, detail=f"Fact check execution error: {exc}") from exc
 
-    active_model = (
-        os.getenv("GOOGLE_MODEL_ID", "gemini-3.5-flash")
-        if os.getenv("LLM_PROVIDER", "google").lower() in ("google", "gemini", "vertexai")
-        else os.getenv("BEDROCK_MODEL_ID", "us.amazon.nova-2-lite-v1:0")
-    )
+    active_model = os.getenv("BEDROCK_MODEL_ID", DEFAULT_BEDROCK_MODEL_ID)
     return InvocationResponse(
         verdict=verdict,
         model=active_model,
